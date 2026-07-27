@@ -1,0 +1,73 @@
+name: "Ontario x402 Repository Gate"
+description: "Fail CI on missing x402 launch evidence or sensitive credential filenames before deployment."
+author: "Ontario Protocol"
+
+branding:
+  icon: "check-circle"
+  color: "gray-dark"
+
+inputs:
+  path:
+    description: "Checked-out repository directory."
+    required: false
+    default: "."
+  threshold:
+    description: "Minimum repository evidence score from 0 to 100."
+    required: false
+    default: "70"
+  fail-on-warnings:
+    description: "Set true to fail on every warning as well as critical failures."
+    required: false
+    default: "false"
+  report-path:
+    description: "JSON report output path."
+    required: false
+    default: ".ontario/x402-repo-scan.json"
+  sarif-path:
+    description: "SARIF 2.1.0 output path."
+    required: false
+    default: ".ontario/x402-repo-scan.sarif"
+
+outputs:
+  passed:
+    description: "true when score and critical checks pass."
+    value: ${{ steps.scan.outputs.passed }}
+  score:
+    description: "Repository evidence score from 0 to 100."
+    value: ${{ steps.scan.outputs.score }}
+  grade:
+    description: "launch_evidence_ready, close_to_launch, or needs_work."
+    value: ${{ steps.scan.outputs.grade }}
+  report-id:
+    description: "Deterministic report identifier for this worktree state."
+    value: ${{ steps.scan.outputs.report_id }}
+  report-path:
+    description: "Absolute JSON report path."
+    value: ${{ steps.scan.outputs.report_path }}
+  sarif-path:
+    description: "Absolute SARIF report path."
+    value: ${{ steps.scan.outputs.sarif_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: scan
+      name: Scan x402 repository evidence
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_THRESHOLD: ${{ inputs.threshold }}
+        INPUT_FAIL_ON_WARNINGS: ${{ inputs.fail-on-warnings }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+        INPUT_SARIF_PATH: ${{ inputs.sarif-path }}
+      run: |
+        args=(
+          --path "$INPUT_PATH"
+          --threshold "$INPUT_THRESHOLD"
+          --report "$INPUT_REPORT_PATH"
+          --sarif "$INPUT_SARIF_PATH"
+        )
+        if [ "$INPUT_FAIL_ON_WARNINGS" = "true" ]; then
+          args+=(--fail-on-warnings)
+        fi
+        python3 "$GITHUB_ACTION_PATH/scan.py" "${args[@]}"

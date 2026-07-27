@@ -1,0 +1,19 @@
+name: x402 repository gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  x402-repository-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - id: ontario
+        uses: thom899g/ontario-x402-repo-gate@v1
+        with:
+          threshold: "70"
